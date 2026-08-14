@@ -1,0 +1,4 @@
+scenario,should_cost_total_usd,baseline_bom_usd,delta_vs_baseline_usd,delta_vs_baseline_pct
+trough,382.47,408.13,-25.66,-6.29
+baseline,408.13,408.13,0.0,0.0
+peak,470.57,408.13,62.44,15.3

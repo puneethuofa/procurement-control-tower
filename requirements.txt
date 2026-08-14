@@ -1,0 +1,3 @@
+pandas>=2.0
+pyqvd>=2.3.2
+openpyxl>=3.1

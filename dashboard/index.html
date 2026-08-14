@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Procurement Control Tower — Should-Cost · Commodity Index · Category Management</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#12151a;
+  --panel:#191d24;
+  --panel-2:#1f242c;
+  --line:#2a3038;
+  --ink:#e9ecf1;
+  --ink-dim:#8b93a1;
+  --copper:#c8703f;
+  --copper-2:#e8935f;
+  --zinc:#5c8a8a;
+  --alert:#c85c5c;
+  --good:#6fa96f;
+  --mono:'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans:'IBM Plex Sans', -apple-system, Segoe UI, sans-serif;
+}
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);}
+.ticker{
+  background:#0c0e12;border-bottom:1px solid var(--line);
+  overflow:hidden;white-space:nowrap;padding:8px 0;font-family:var(--mono);font-size:12.5px;color:var(--ink-dim);
+}
+.ticker span{display:inline-block;padding:0 24px;border-right:1px solid var(--line);}
+.ticker .up{color:var(--good);} .ticker .down{color:var(--alert);}
+header{padding:28px 32px 8px;border-bottom:1px solid var(--line);}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--copper-2);text-transform:uppercase;}
+h1{font-size:26px;margin:6px 0 4px;font-weight:600;letter-spacing:-.01em;}
+.sub{color:var(--ink-dim);font-size:13.5px;max-width:760px;line-height:1.5;}
+main{padding:24px 32px 56px;max-width:1280px;margin:0 auto;}
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:24px 0;}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:16px 18px;}
+.kpi .label{font-family:var(--mono);font-size:10.5px;color:var(--ink-dim);text-transform:uppercase;letter-spacing:.08em;}
+.kpi .value{font-family:var(--mono);font-size:26px;font-weight:600;margin-top:6px;color:var(--copper-2);}
+.kpi .delta{font-family:var(--mono);font-size:12px;margin-top:4px;}
+.grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin:16px 0;}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:16px 0;}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px 20px;}
+.panel h2{font-size:13px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--ink-dim);margin:0 0 14px;font-weight:600;}
+.panel h2 .n{color:var(--copper-2);}
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+th{text-align:left;color:var(--ink-dim);font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;padding:6px 8px;border-bottom:1px solid var(--line);}
+td{padding:7px 8px;border-bottom:1px solid #1c2129;}
+tr:hover td{background:var(--panel-2);}
+.badge{font-family:var(--mono);font-size:10.5px;padding:2px 7px;border-radius:10px;display:inline-block;}
+.badge.A, .badge.HIGH{background:rgba(200,92,92,.18);color:var(--alert);}
+.badge.B, .badge.MEDIUM{background:rgba(232,147,95,.18);color:var(--copper-2);}
+.badge.C, .badge.LOW{background:rgba(111,169,111,.18);color:var(--good);}
+.quad{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:3px;}
+.quad.Strategic{background:rgba(200,92,92,.18);color:var(--alert);}
+.quad.Leverage{background:rgba(111,169,111,.18);color:var(--good);}
+.quad.Bottleneck{background:rgba(232,147,95,.18);color:var(--copper-2);}
+.quad.Non-Critical{background:rgba(92,138,138,.18);color:var(--zinc);}
+canvas{max-width:100%;}
+footer{padding:20px 32px 40px;color:var(--ink-dim);font-size:11.5px;font-family:var(--mono);border-top:1px solid var(--line);line-height:1.7;}
+footer a{color:var(--copper-2);}
+</style>
+</head>
+<body>
+
+<div class="ticker" id="ticker"></div>
+
+<header>
+  <div class="eyebrow">Procurement &amp; Supply Chain Analytics</div>
+  <h1>Procurement Control Tower</h1>
+  <div class="sub">Should-cost modeling · commodity-index tracking · category management — built on Apple's real FY2023 Supplier List (187 suppliers, 98% of direct spend) and 36 years of real IMF / World Bank commodity price data. Data model exported as native Qlik QVD files in <code>data/qvd/</code>.</div>
+</header>
+
+<main>
+  <div class="kpi-row" id="kpiRow"></div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h2>Procurement Commodity Basket Index <span class="n">(should-cost weighted: Aluminum 61% / Copper 36% / Nickel 3%)</span></h2>
+      <canvas id="basketChart" height="110"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Should-Cost Scenario — Representative Smartphone BOM</h2>
+      <canvas id="scenarioChart" height="130"></canvas>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h2>Category Spend — Pareto / ABC Classification <span class="n">(FY2023 COGS-anchored estimate)</span></h2>
+      <canvas id="spendChart" height="150"></canvas>
+    </div>
+    <div class="panel">
+      <h2>Kraljic Portfolio Positioning</h2>
+      <canvas id="kraljicChart" height="150"></canvas>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="panel">
+      <h2>Category Spend Table</h2>
+      <table id="spendTable"><thead><tr><th>Category</th><th>Spend $M</th><th>Class</th><th>Suppliers</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="panel">
+      <h2>Supplier Concentration Risk</h2>
+      <table id="concTable"><thead><tr><th>Category</th><th>Country HHI</th><th>Top Country</th><th>Risk</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="panel">
+      <h2>Manufacturing Footprint — Top Countries</h2>
+      <table id="countryTable"><thead><tr><th>Country</th><th>Sites</th></tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:16px;">
+    <h2>Should-Cost BOM Roll-up <span class="n">(iPhone 17 Pro Max-class device, published teardown baseline)</span></h2>
+    <table id="bomTable"><thead><tr><th>Component</th><th>Baseline $</th><th>% of BOM</th><th>Material-linked %</th><th>Commodity Driver</th></tr></thead><tbody></tbody></table>
+  </div>
+</main>
+
+<footer>
+  DATA SOURCES (real, public): IMF/World Bank Commodity Price Data ("Pink Sheet") via github.com/datasets/commodity-prices ·
+  Apple Inc. FY2023 Supplier List (official Apple disclosure, 98% of direct spend) ·
+  Apple Inc. 2023 Form 10-K (SEC EDGAR, CIK 0000320193) ·
+  Published iPhone 17 Pro Max BOM teardown cost estimates (industry-standard should-cost baseline).<br/>
+  Category taxonomy, spend allocation and should-cost linkages are analyst-built estimates documented in <code>src/etl/</code> — see README for full methodology and citations.
+</footer>
+
+<script>
+const DATA = {"kpi": {"basket_latest": 128.5, "basket_mom": 0.47, "basket_yoy": 20.29, "basket_date": "2017-06-01", "total_spend": 189282.0, "supplier_count": 187, "country_count": 29, "high_risk_categories": 4}, "basket_series": {"dates": ["1980-02-01", "1980-03-01", "1980-04-01", "1980-05-01", "1980-06-01", "1980-07-01", "1980-08-01", "1980-09-01", "1980-10-01", "1980-11-01", "1980-12-01", "1981-01-01", "1981-02-01", "1981-03-01", "1981-04-01", "1981-05-01", "1981-06-01", "1981-07-01", "1981-08-01", "1981-09-01", "1981-10-01", "1981-11-01", "1981-12-01", "1982-01-01", "1982-02-01", "1982-03-01", "1982-04-01", "1982-05-01", "1982-06-01", "1982-07-01", "1982-08-01", "1982-09-01", "1982-10-01", "1982-11-01", "1982-12-01", "1983-01-01", "1983-02-01", "1983-03-01", "1983-04-01", "1983-05-01", "1983-06-01", "1983-07-01", "1983-08-01", "1983-09-01", "1983-10-01", "1983-11-01", "1983-12-01", "1984-01-01", "1984-02-01", "1984-03-01", "1984-04-01", "1984-05-01", "1984-06-01", "1984-07-01", "1984-08-01", "1984-09-01", "1984-10-01", "1984-11-01", "1984-12-01", "1985-01-01", "1985-02-01", "1985-03-01", "1985-04-01", "1985-05-01", "1985-06-01", "1985-07-01", "1985-08-01", "1985-09-01", "1985-10-01", "1985-11-01", "1985-12-01", "1986-01-01", "1986-02-01", "1986-03-01", "1986-04-01", "1986-05-01", "1986-06-01", "1986-07-01", "1986-08-01", "1986-09-01", "1986-10-01", "1986-11-01", "1986-12-01", "1987-01-01", "1987-02-01", "1987-03-01", "1987-04-01", "1987-05-01", "1987-06-01", "1987-07-01", "1987-08-01", "1987-09-01", "1987-10-01", "1987-11-01", "1987-12-01", "1988-01-01", "1988-02-01", "1988-03-01", "1988-04-01", "1988-05-01", "1988-06-01", "1988-07-01", "1988-08-01", "1988-09-01", "1988-10-01", "1988-11-01", "1988-12-01", "1989-01-01", "1989-02-01", "1989-03-01", "1989-04-01", "1989-05-01", "1989-06-01", "1989-07-01", "1989-08-01", "1989-09-01", "1989-10-01", "1989-11-01", "1989-12-01", "1990-01-01", "1990-02-01", "1990-03-01", "1990-04-01", "1990-05-01", "1990-06-01", "1990-07-01", "1990-08-01", "1990-09-01", "1990-10-01", "1990-11-01", "1990-12-01", "1991-01-01", "1991-02-01", "1991-03-01", "1991-04-01", "1991-05-01", "1991-06-01", "1991-07-01", "1991-08-01", "1991-09-01", "1991-10-01", "1991-11-01", "1991-12-01", "1992-01-01", "1992-02-01", "1992-03-01", "1992-04-01", "1992-05-01", "1992-06-01", "1992-07-01", "1992-08-01", "1992-09-01", "1992-10-01", "1992-11-01", "1992-12-01", "1993-01-01", "1993-02-01", "1993-03-01", "1993-04-01", "1993-05-01", "1993-06-01", "1993-07-01", "1993-08-01", "1993-09-01", "1993-10-01", "1993-11-01", "1993-12-01", "1994-01-01", "1994-02-01", "1994-03-01", "1994-04-01", "1994-05-01", "1994-06-01", "1994-07-01", "1994-08-01", "1994-09-01", "1994-10-01", "1994-11-01", "1994-12-01", "1995-01-01", "1995-02-01", "1995-03-01", "1995-04-01", "1995-05-01", "1995-06-01", "1995-07-01", "1995-08-01", "1995-09-01", "1995-10-01", "1995-11-01", "1995-12-01", "1996-01-01", "1996-02-01", "1996-03-01", "1996-04-01", "1996-05-01", "1996-06-01", "1996-07-01", "1996-08-01", "1996-09-01", "1996-10-01", "1996-11-01", "1996-12-01", "1997-01-01", "1997-02-01", "1997-03-01", "1997-04-01", "1997-05-01", "1997-06-01", "1997-07-01", "1997-08-01", "1997-09-01", "1997-10-01", "1997-11-01", "1997-12-01", "1998-01-01", "1998-02-01", "1998-03-01", "1998-04-01", "1998-05-01", "1998-06-01", "1998-07-01", "1998-08-01", "1998-09-01", "1998-10-01", "1998-11-01", "1998-12-01", "1999-01-01", "1999-02-01", "1999-03-01", "1999-04-01", "1999-05-01", "1999-06-01", "1999-07-01", "1999-08-01", "1999-09-01", "1999-10-01", "1999-11-01", "1999-12-01", "2000-01-01", "2000-02-01", "2000-03-01", "2000-04-01", "2000-05-01", "2000-06-01", "2000-07-01", "2000-08-01", "2000-09-01", "2000-10-01", "2000-11-01", "2000-12-01", "2001-01-01", "2001-02-01", "2001-03-01", "2001-04-01", "2001-05-01", "2001-06-01", "2001-07-01", "2001-08-01", "2001-09-01", "2001-10-01", "2001-11-01", "2001-12-01", "2002-01-01", "2002-02-01", "2002-03-01", "2002-04-01", "2002-05-01", "2002-06-01", "2002-07-01", "2002-08-01", "2002-09-01", "2002-10-01", "2002-11-01", "2002-12-01", "2003-01-01", "2003-02-01", "2003-03-01", "2003-04-01", "2003-05-01", "2003-06-01", "2003-07-01", "2003-08-01", "2003-09-01", "2003-10-01", "2003-11-01", "2003-12-01", "2004-01-01", "2004-02-01", "2004-03-01", "2004-04-01", "2004-05-01", "2004-06-01", "2004-07-01", "2004-08-01", "2004-09-01", "2004-10-01", "2004-11-01", "2004-12-01", "2005-01-01", "2005-02-01", "2005-03-01", "2005-04-01", "2005-05-01", "2005-06-01", "2005-07-01", "2005-08-01", "2005-09-01", "2005-10-01", "2005-11-01", "2005-12-01", "2006-01-01", "2006-02-01", "2006-03-01", "2006-04-01", "2006-05-01", "2006-06-01", "2006-07-01", "2006-08-01", "2006-09-01", "2006-10-01", "2006-11-01", "2006-12-01", "2007-01-01", "2007-02-01", "2007-03-01", "2007-04-01", "2007-05-01", "2007-06-01", "2007-07-01", "2007-08-01", "2007-09-01", "2007-10-01", "2007-11-01", "2007-12-01", "2008-01-01", "2008-02-01", "2008-03-01", "2008-04-01", "2008-05-01", "2008-06-01", "2008-07-01", "2008-08-01", "2008-09-01", "2008-10-01", "2008-11-01", "2008-12-01", "2009-01-01", "2009-02-01", "2009-03-01", "2009-04-01", "2009-05-01", "2009-06-01", "2009-07-01", "2009-08-01", "2009-09-01", "2009-10-01", "2009-11-01", "2009-12-01", "2010-01-01", "2010-02-01", "2010-03-01", "2010-04-01", "2010-05-01", "2010-06-01", "2010-07-01", "2010-08-01", "2010-09-01", "2010-10-01", "2010-11-01", "2010-12-01", "2011-01-01", "2011-02-01", "2011-03-01", "2011-04-01", "2011-05-01", "2011-06-01", "2011-07-01", "2011-08-01", "2011-09-01", "2011-10-01", "2011-11-01", "2011-12-01", "2012-01-01", "2012-02-01", "2012-03-01", "2012-04-01", "2012-05-01", "2012-06-01", "2012-07-01", "2012-08-01", "2012-09-01", "2012-10-01", "2012-11-01", "2012-12-01", "2013-01-01", "2013-02-01", "2013-03-01", "2013-04-01", "2013-05-01", "2013-06-01", "2013-07-01", "2013-08-01", "2013-09-01", "2013-10-01", "2013-11-01", "2013-12-01", "2014-01-01", "2014-02-01", "2014-03-01", "2014-04-01", "2014-05-01", "2014-06-01", "2014-07-01", "2014-08-01", "2014-09-01", "2014-10-01", "2014-11-01", "2014-12-01", "2015-01-01", "2015-02-01", "2015-03-01", "2015-04-01", "2015-05-01", "2015-06-01", "2015-07-01", "2015-08-01", "2015-09-01", "2015-10-01", "2015-11-01", "2015-12-01", "2016-01-01", "2016-02-01", "2016-03-01", "2016-04-01", "2016-05-01", "2016-06-01", "2016-07-01", "2016-08-01", "2016-09-01", "2016-10-01", "2016-11-01", "2016-12-01", "2017-01-01", "2017-02-01", "2017-03-01", "2017-04-01", "2017-05-01", "2017-06-01"], "values": [100.0, 87.95, 83.58, 79.03, 75.23, 80.02, 79.56, 75.64, 74.67, 70.64, 66.88, 66.86, 66.56, 66.43, 64.41, 61.41, 58.91, 57.05, 59.88, 56.92, 55.43, 53.55, 55.17, 54.21, 53.3, 50.56, 49.62, 48.99, 44.7, 47.37, 47.49, 46.9, 46.99, 46.93, 48.01, 51.88, 57.39, 59.06, 61.78, 65.56, 65.05, 66.6, 68.22, 67.55, 64.53, 62.51, 63.8, 63.3, 62.29, 62.24, 60.24, 56.48, 55.38, 51.71, 51.06, 46.97, 47.15, 51.68, 49.75, 49.68, 50.74, 50.74, 52.63, 52.91, 49.61, 49.36, 48.79, 47.04, 46.68, 45.83, 48.65, 51.29, 50.98, 53.04, 52.76, 52.55, 53.08, 50.39, 50.02, 52.27, 51.06, 50.01, 50.33, 51.61, 55.35, 58.86, 60.05, 61.03, 63.45, 70.25, 75.73, 74.59, 82.86, 81.75, 90.87, 93.61, 93.65, 108.06, 107.71, 122.92, 140.39, 107.44, 110.51, 103.46, 107.28, 114.65, 120.8, 118.16, 108.47, 107.05, 105.89, 104.23, 91.41, 86.45, 91.1, 89.61, 91.88, 85.88, 80.39, 75.98, 73.75, 81.26, 80.69, 81.3, 80.35, 83.17, 92.23, 101.36, 93.49, 81.91, 77.75, 77.27, 77.03, 76.32, 74.25, 69.77, 67.7, 68.36, 67.18, 66.64, 65.37, 64.96, 61.79, 63.61, 67.05, 67.45, 68.23, 67.96, 67.96, 72.07, 71.55, 69.22, 64.47, 62.38, 64.4, 65.11, 64.37, 62.09, 58.48, 56.92, 58.76, 60.41, 59.7, 56.8, 53.44, 51.92, 54.73, 58.2, 61.9, 62.88, 62.11, 66.91, 72.03, 75.6, 73.98, 78.64, 82.83, 91.81, 94.24, 100.15, 93.61, 90.81, 91.87, 87.88, 91.11, 95.15, 95.48, 89.98, 86.03, 87.88, 86.97, 80.91, 80.59, 81.33, 80.93, 81.91, 72.73, 69.38, 69.92, 67.27, 65.46, 71.88, 73.75, 78.1, 78.32, 79.96, 77.33, 80.77, 80.14, 78.74, 79.63, 74.9, 74.06, 72.06, 68.09, 65.7, 64.77, 65.05, 65.11, 62.58, 59.73, 59.87, 59.26, 60.49, 58.54, 58.26, 55.66, 54.4, 53.38, 52.93, 56.81, 58.83, 57.43, 62.84, 63.78, 67.32, 66.58, 66.87, 69.75, 74.4, 74.48, 71.08, 66.69, 68.4, 68.42, 70.54, 70.17, 73.78, 69.64, 67.55, 70.91, 71.41, 70.6, 67.43, 66.21, 67.98, 64.83, 62.0, 59.9, 58.31, 55.8, 58.09, 59.06, 60.46, 61.1, 62.86, 61.81, 61.1, 62.28, 60.96, 58.21, 58.37, 58.8, 61.96, 62.13, 63.3, 65.14, 63.7, 61.19, 64.04, 64.97, 66.17, 67.41, 66.93, 70.8, 73.79, 77.87, 82.44, 88.71, 90.42, 91.19, 85.04, 87.2, 90.13, 89.42, 91.18, 95.74, 96.74, 97.73, 97.95, 100.62, 105.6, 102.96, 97.2, 100.11, 101.9, 106.84, 106.26, 110.82, 117.0, 126.78, 133.13, 138.13, 139.35, 162.0, 190.34, 169.43, 178.68, 178.63, 178.11, 182.73, 177.93, 178.17, 166.24, 169.57, 178.64, 197.95, 197.44, 187.49, 191.39, 176.52, 176.1, 182.53, 170.88, 161.37, 169.75, 189.94, 203.84, 205.05, 197.57, 197.15, 200.36, 181.65, 166.11, 126.45, 103.86, 85.66, 85.92, 83.91, 89.09, 100.71, 104.21, 113.82, 119.61, 139.87, 136.63, 139.6, 145.9, 156.05, 162.83, 151.88, 165.25, 173.0, 152.56, 143.95, 148.8, 159.92, 167.48, 179.77, 180.93, 191.0, 198.73, 206.4, 202.14, 204.92, 194.88, 194.96, 201.87, 188.81, 177.04, 162.02, 160.96, 159.26, 169.82, 176.35, 175.29, 168.79, 162.27, 152.96, 154.43, 152.39, 166.53, 163.59, 158.16, 165.74, 165.44, 166.07, 156.53, 149.28, 148.52, 144.64, 141.97, 147.0, 144.88, 147.08, 143.35, 145.01, 145.68, 143.04, 137.79, 141.82, 143.68, 144.99, 151.94, 152.69, 149.7, 145.81, 148.63, 141.22, 130.41, 129.13, 130.12, 132.29, 135.28, 125.94, 119.3, 112.17, 114.28, 112.33, 105.33, 103.95, 101.33, 104.25, 108.82, 109.03, 106.14, 106.83, 111.18, 110.1, 108.34, 110.58, 121.9, 124.15, 126.7, 131.28, 130.82, 129.39, 127.91, 128.51]}, "spend": [{"category": "Semiconductors & ICs", "supplier_count": 32, "estimated_cost_share_pct": 27.8, "estimated_annual_spend_usd_millions": 52620.4, "cumulative_spend_pct": 27.8, "abc_class": "A"}, {"category": "Camera & Optics", "supplier_count": 13, "estimated_cost_share_pct": 19.6, "estimated_annual_spend_usd_millions": 37099.3, "cumulative_spend_pct": 47.4, "abc_class": "A"}, {"category": "Display", "supplier_count": 11, "estimated_cost_share_pct": 19.6, "estimated_annual_spend_usd_millions": 37099.3, "cumulative_spend_pct": 67.0, "abc_class": "A"}, {"category": "Memory & Storage", "supplier_count": 5, "estimated_cost_share_pct": 10.3, "estimated_annual_spend_usd_millions": 19496.0, "cumulative_spend_pct": 77.3, "abc_class": "A"}, {"category": "Enclosure & Precision Machining", "supplier_count": 28, "estimated_cost_share_pct": 5.1, "estimated_annual_spend_usd_millions": 9653.4, "cumulative_spend_pct": 82.4, "abc_class": "B"}, {"category": "Connectors & Electromechanical", "supplier_count": 20, "estimated_cost_share_pct": 3.73, "estimated_annual_spend_usd_millions": 7060.9, "cumulative_spend_pct": 86.1, "abc_class": "B"}, {"category": "EMS / Final Assembly", "supplier_count": 15, "estimated_cost_share_pct": 2.8, "estimated_annual_spend_usd_millions": 5295.6, "cumulative_spend_pct": 88.9, "abc_class": "B"}, {"category": "Materials & Chemicals", "supplier_count": 14, "estimated_cost_share_pct": 2.61, "estimated_annual_spend_usd_millions": 4942.6, "cumulative_spend_pct": 91.5, "abc_class": "B"}, {"category": "Metals & Raw Materials", "supplier_count": 12, "estimated_cost_share_pct": 2.24, "estimated_annual_spend_usd_millions": 4236.5, "cumulative_spend_pct": 93.8, "abc_class": "B"}, {"category": "PCB & Substrates", "supplier_count": 11, "estimated_cost_share_pct": 2.05, "estimated_annual_spend_usd_millions": 3883.5, "cumulative_spend_pct": 95.8, "abc_class": "C"}, {"category": "Other / Unclassified", "supplier_count": 8, "estimated_cost_share_pct": 1.49, "estimated_annual_spend_usd_millions": 2824.3, "cumulative_spend_pct": 97.3, "abc_class": "C"}, {"category": "Battery & Power Management", "supplier_count": 9, "estimated_cost_share_pct": 1.0, "estimated_annual_spend_usd_millions": 1892.8, "cumulative_spend_pct": 98.3, "abc_class": "C"}, {"category": "Packaging & Print", "supplier_count": 5, "estimated_cost_share_pct": 0.93, "estimated_annual_spend_usd_millions": 1765.2, "cumulative_spend_pct": 99.3, "abc_class": "C"}, {"category": "Acoustics", "supplier_count": 4, "estimated_cost_share_pct": 0.75, "estimated_annual_spend_usd_millions": 1412.2, "cumulative_spend_pct": 100.0, "abc_class": "C"}], "concentration": [{"category": "Other / Unclassified", "supplier_count": 8, "supplier_hhi": 1250.0, "country_hhi": 4861.1, "top_country": "China mainland", "top_country_site_share_pct": 66.7, "risk_flag": "HIGH"}, {"category": "PCB & Substrates", "supplier_count": 11, "supplier_hhi": 909.1, "country_hhi": 4394.5, "top_country": "China mainland", "top_country_site_share_pct": 58.8, "risk_flag": "HIGH"}, {"category": "Packaging & Print", "supplier_count": 5, "supplier_hhi": 2000.0, "country_hhi": 4200.0, "top_country": "China mainland", "top_country_site_share_pct": 50.0, "risk_flag": "HIGH"}, {"category": "Acoustics", "supplier_count": 4, "supplier_hhi": 2500.0, "country_hhi": 4062.5, "top_country": "China mainland", "top_country_site_share_pct": 50.0, "risk_flag": "HIGH"}, {"category": "Metals & Raw Materials", "supplier_count": 12, "supplier_hhi": 833.3, "country_hhi": 3642.0, "top_country": "China mainland", "top_country_site_share_pct": 55.6, "risk_flag": "MEDIUM"}, {"category": "Display", "supplier_count": 11, "supplier_hhi": 909.1, "country_hhi": 3633.2, "top_country": "China mainland", "top_country_site_share_pct": 47.1, "risk_flag": "MEDIUM"}, {"category": "Enclosure & Precision Machining", "supplier_count": 28, "supplier_hhi": 357.1, "country_hhi": 3466.7, "top_country": "China mainland", "top_country_site_share_pct": 55.8, "risk_flag": "MEDIUM"}, {"category": "EMS / Final Assembly", "supplier_count": 15, "supplier_hhi": 666.7, "country_hhi": 2955.6, "top_country": "China mainland", "top_country_site_share_pct": 46.7, "risk_flag": "MEDIUM"}, {"category": "Battery & Power Management", "supplier_count": 9, "supplier_hhi": 1111.1, "country_hhi": 2711.1, "top_country": "China mainland", "top_country_site_share_pct": 46.7, "risk_flag": "MEDIUM"}, {"category": "Memory & Storage", "supplier_count": 5, "supplier_hhi": 2000.0, "country_hhi": 1911.1, "top_country": "China mainland", "top_country_site_share_pct": 33.3, "risk_flag": "MEDIUM"}, {"category": "Camera & Optics", "supplier_count": 13, "supplier_hhi": 769.2, "country_hhi": 1863.9, "top_country": "China mainland", "top_country_site_share_pct": 34.6, "risk_flag": "LOW"}, {"category": "Materials & Chemicals", "supplier_count": 14, "supplier_hhi": 714.3, "country_hhi": 1574.1, "top_country": "China mainland", "top_country_site_share_pct": 30.6, "risk_flag": "LOW"}, {"category": "Connectors & Electromechanical", "supplier_count": 20, "supplier_hhi": 500.0, "country_hhi": 1303.9, "top_country": "China mainland", "top_country_site_share_pct": 27.3, "risk_flag": "LOW"}, {"category": "Semiconductors & ICs", "supplier_count": 32, "supplier_hhi": 312.5, "country_hhi": 899.9, "top_country": "China mainland", "top_country_site_share_pct": 14.7, "risk_flag": "LOW"}], "kraljic": [{"category": "Semiconductors & ICs", "estimated_annual_spend_usd_millions": 52620.4, "supply_risk_hhi": 899.9, "kraljic_quadrant": "Leverage", "recommended_strategy": "Competitive bidding, consolidate volume for price leverage"}, {"category": "Camera & Optics", "estimated_annual_spend_usd_millions": 37099.3, "supply_risk_hhi": 1863.9, "kraljic_quadrant": "Leverage", "recommended_strategy": "Competitive bidding, consolidate volume for price leverage"}, {"category": "Display", "estimated_annual_spend_usd_millions": 37099.3, "supply_risk_hhi": 3633.2, "kraljic_quadrant": "Strategic", "recommended_strategy": "Partner / dual-source, long-term agreements, joint cost roadmaps"}, {"category": "Memory & Storage", "estimated_annual_spend_usd_millions": 19496.0, "supply_risk_hhi": 1911.1, "kraljic_quadrant": "Leverage", "recommended_strategy": "Competitive bidding, consolidate volume for price leverage"}, {"category": "Enclosure & Precision Machining", "estimated_annual_spend_usd_millions": 9653.4, "supply_risk_hhi": 3466.7, "kraljic_quadrant": "Strategic", "recommended_strategy": "Partner / dual-source, long-term agreements, joint cost roadmaps"}, {"category": "Connectors & Electromechanical", "estimated_annual_spend_usd_millions": 7060.9, "supply_risk_hhi": 1303.9, "kraljic_quadrant": "Leverage", "recommended_strategy": "Competitive bidding, consolidate volume for price leverage"}, {"category": "EMS / Final Assembly", "estimated_annual_spend_usd_millions": 5295.6, "supply_risk_hhi": 2955.6, "kraljic_quadrant": "Leverage", "recommended_strategy": "Competitive bidding, consolidate volume for price leverage"}, {"category": "Materials & Chemicals", "estimated_annual_spend_usd_millions": 4942.6, "supply_risk_hhi": 1574.1, "kraljic_quadrant": "Non-Critical", "recommended_strategy": "Simplify ordering, reduce transaction cost"}, {"category": "Metals & Raw Materials", "estimated_annual_spend_usd_millions": 4236.5, "supply_risk_hhi": 3642.0, "kraljic_quadrant": "Bottleneck", "recommended_strategy": "Secure supply, qualify alternates, safety stock"}, {"category": "PCB & Substrates", "estimated_annual_spend_usd_millions": 3883.5, "supply_risk_hhi": 4394.5, "kraljic_quadrant": "Bottleneck", "recommended_strategy": "Secure supply, qualify alternates, safety stock"}, {"category": "Other / Unclassified", "estimated_annual_spend_usd_millions": 2824.3, "supply_risk_hhi": 4861.1, "kraljic_quadrant": "Bottleneck", "recommended_strategy": "Secure supply, qualify alternates, safety stock"}, {"category": "Battery & Power Management", "estimated_annual_spend_usd_millions": 1892.8, "supply_risk_hhi": 2711.1, "kraljic_quadrant": "Non-Critical", "recommended_strategy": "Simplify ordering, reduce transaction cost"}, {"category": "Packaging & Print", "estimated_annual_spend_usd_millions": 1765.2, "supply_risk_hhi": 4200.0, "kraljic_quadrant": "Bottleneck", "recommended_strategy": "Secure supply, qualify alternates, safety stock"}, {"category": "Acoustics", "estimated_annual_spend_usd_millions": 1412.2, "supply_risk_hhi": 4062.5, "kraljic_quadrant": "Bottleneck", "recommended_strategy": "Secure supply, qualify alternates, safety stock"}], "bom": [{"component": "Applications Processor (A-series SoC)", "baseline_cost_usd": 90.85, "pct_of_bom": 22.3, "material_linked_pct": 0.06, "material_linked_cost_usd": 5.45, "process_labor_ip_cost_usd": 85.4, "commodity_driver": "Copper"}, {"component": "5G Modem / RF", "baseline_cost_usd": 90.0, "pct_of_bom": 22.1, "material_linked_pct": 0.06, "material_linked_cost_usd": 5.4, "process_labor_ip_cost_usd": 84.6, "commodity_driver": "Copper"}, {"component": "Camera Module", "baseline_cost_usd": 80.0, "pct_of_bom": 19.6, "material_linked_pct": 0.12, "material_linked_cost_usd": 9.6, "process_labor_ip_cost_usd": 70.4, "commodity_driver": "Aluminum"}, {"component": "Display Module", "baseline_cost_usd": 80.0, "pct_of_bom": 19.6, "material_linked_pct": 0.1, "material_linked_cost_usd": 8.0, "process_labor_ip_cost_usd": 72.0, "commodity_driver": "Aluminum"}, {"component": "Memory (DRAM)", "baseline_cost_usd": 21.8, "pct_of_bom": 5.3, "material_linked_pct": 0.15, "material_linked_cost_usd": 3.27, "process_labor_ip_cost_usd": 18.53, "commodity_driver": "Copper"}, {"component": "Storage (NAND)", "baseline_cost_usd": 20.59, "pct_of_bom": 5.0, "material_linked_pct": 0.15, "material_linked_cost_usd": 3.09, "process_labor_ip_cost_usd": 17.5, "commodity_driver": "Copper"}, {"component": "Enclosure (aluminum/glass/steel frame)", "baseline_cost_usd": 20.79, "pct_of_bom": 5.1, "material_linked_pct": 0.55, "material_linked_cost_usd": 11.43, "process_labor_ip_cost_usd": 9.36, "commodity_driver": "Aluminum"}, {"component": "Battery Pack", "baseline_cost_usd": 4.1, "pct_of_bom": 1.0, "material_linked_pct": 0.35, "material_linked_cost_usd": 1.43, "process_labor_ip_cost_usd": 2.67, "commodity_driver": "Nickel"}], "scenario": [{"scenario": "trough", "should_cost_total_usd": 382.47, "baseline_bom_usd": 408.13, "delta_vs_baseline_usd": -25.66, "delta_vs_baseline_pct": -6.29}, {"scenario": "baseline", "should_cost_total_usd": 408.13, "baseline_bom_usd": 408.13, "delta_vs_baseline_usd": 0.0, "delta_vs_baseline_pct": 0.0}, {"scenario": "peak", "should_cost_total_usd": 470.57, "baseline_bom_usd": 408.13, "delta_vs_baseline_usd": 62.44, "delta_vs_baseline_pct": 15.3}], "top_countries": [{"country": "China mainland", "sites": 156}, {"country": "Taiwan", "sites": 48}, {"country": "Japan", "sites": 41}, {"country": "Vietnam", "sites": 35}, {"country": "South Korea", "sites": 33}, {"country": "United States", "sites": 26}, {"country": "Thailand", "sites": 24}, {"country": "Singapore", "sites": 23}, {"country": "Malaysia", "sites": 19}, {"country": "Philippines", "sites": 17}]};
+
+function fmtPct(v){ const s = v>=0?'+':''; return s + v.toFixed(2) + '%'; }
+function deltaClass(v){ return v>=0 ? 'up':'down'; }
+
+// Ticker
+const t = DATA.spend.slice(0,10).map(r => {
+  return `<span>${r.category.toUpperCase()} · $${r.estimated_annual_spend_usd_millions.toLocaleString()}M · class ${r.abc_class}</span>`;
+}).join('');
+document.getElementById('ticker').innerHTML = t + t;
+
+// KPIs
+const k = DATA.kpi;
+const kpis = [
+  {label:'Basket Index (base=100)', value: k.basket_latest, delta: fmtPct(k.basket_mom)+' MoM'},
+  {label:'Basket Index YoY', value: fmtPct(k.basket_yoy), delta: 'as of '+k.basket_date},
+  {label:'Est. Annual Spend Modeled', value: '$'+(k.total_spend/1000).toFixed(1)+'B', delta: 'FY2023 COGS-anchored'},
+  {label:'Real Suppliers Tracked', value: k.supplier_count, delta: k.country_count+' countries'},
+  {label:'High-Risk Categories', value: k.high_risk_categories, delta: 'country HHI > 4000'},
+];
+document.getElementById('kpiRow').innerHTML = kpis.map(x => `
+  <div class="kpi"><div class="label">${x.label}</div><div class="value">${x.value}</div><div class="delta">${x.delta}</div></div>
+`).join('');
+
+Chart.defaults.color = '#8b93a1';
+Chart.defaults.borderColor = '#2a3038';
+Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+Chart.defaults.font.size = 11;
+
+// Basket index line
+new Chart(document.getElementById('basketChart'), {
+  type:'line',
+  data:{ labels: DATA.basket_series.dates, datasets:[{
+    data: DATA.basket_series.values, borderColor:'#e8935f', backgroundColor:'rgba(232,147,95,.08)',
+    fill:true, pointRadius:0, borderWidth:1.5, tension:0.15,
+  }]},
+  options:{ plugins:{legend:{display:false}}, scales:{ x:{ ticks:{maxTicksLimit:8} }, y:{ grid:{color:'#1c2129'} } } }
+});
+
+// Should-cost scenario bar
+new Chart(document.getElementById('scenarioChart'), {
+  type:'bar',
+  data:{
+    labels: DATA.scenario.map(r=>r.scenario.toUpperCase()),
+    datasets:[{ data: DATA.scenario.map(r=>r.should_cost_total_usd),
+      backgroundColor:['#5c8a8a','#e8935f','#c85c5c'] }]
+  },
+  options:{ plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>'$'+c.raw.toFixed(2)}}},
+    scales:{ y:{ grid:{color:'#1c2129'}, title:{display:true,text:'Should-cost USD'} } } }
+});
+
+// Spend Pareto
+const spendSorted = DATA.spend;
+new Chart(document.getElementById('spendChart'), {
+  data:{
+    labels: spendSorted.map(r=>r.category),
+    datasets:[
+      { type:'bar', label:'Spend $M', data: spendSorted.map(r=>r.estimated_annual_spend_usd_millions),
+        backgroundColor: spendSorted.map(r=> r.abc_class==='A'?'#c85c5c':(r.abc_class==='B'?'#e8935f':'#5c8a8a')) },
+      { type:'line', label:'Cumulative %', data: spendSorted.map(r=>r.cumulative_spend_pct),
+        borderColor:'#e9ecf1', borderWidth:1.5, pointRadius:2, yAxisID:'y1' },
+    ]
+  },
+  options:{
+    plugins:{legend:{labels:{boxWidth:10}}},
+    scales:{
+      x:{ ticks:{ maxRotation:60, minRotation:60, autoSkip:false, font:{size:9.5} } },
+      y:{ title:{display:true,text:'$M'}, grid:{color:'#1c2129'} },
+      y1:{ position:'right', min:0, max:100, grid:{drawOnChartArea:false}, title:{display:true,text:'Cumulative %'} },
+    }
+  }
+});
+
+// Kraljic scatter
+const quadColor = {Strategic:'#c85c5c', Leverage:'#6fa96f', Bottleneck:'#e8935f', 'Non-Critical':'#5c8a8a'};
+new Chart(document.getElementById('kraljicChart'), {
+  type:'scatter',
+  data:{ datasets:[{
+    data: DATA.kraljic.map(r=>({x:r.supply_risk_hhi, y:r.estimated_annual_spend_usd_millions, label:r.category, q:r.kraljic_quadrant})),
+    backgroundColor: DATA.kraljic.map(r=>quadColor[r.kraljic_quadrant]),
+    pointRadius: 7,
+  }]},
+  options:{
+    plugins:{ legend:{display:false},
+      tooltip:{ callbacks:{ label:c=> `${c.raw.label} — ${c.raw.q} (spend $${c.raw.y}M, risk HHI ${c.raw.x})` } } },
+    scales:{ x:{ title:{display:true,text:'Supply Risk (country HHI)'}, grid:{color:'#1c2129'} },
+             y:{ title:{display:true,text:'Spend Impact ($M)'}, grid:{color:'#1c2129'} } }
+  }
+});
+
+// Tables
+function fillTable(id, rows, cols){
+  const tbody = document.querySelector('#'+id+' tbody');
+  tbody.innerHTML = rows.map(r => '<tr>'+cols.map(c=>c(r)).join('')+'</tr>').join('');
+}
+
+fillTable('spendTable', DATA.spend, [
+  r=>`<td>${r.category}</td>`,
+  r=>`<td>$${r.estimated_annual_spend_usd_millions.toLocaleString()}</td>`,
+  r=>`<td><span class="badge ${r.abc_class}">${r.abc_class}</span></td>`,
+  r=>`<td>${r.supplier_count}</td>`,
+]);
+
+fillTable('concTable', DATA.concentration.sort((a,b)=>b.country_hhi-a.country_hhi), [
+  r=>`<td>${r.category}</td>`,
+  r=>`<td>${r.country_hhi.toFixed(0)}</td>`,
+  r=>`<td>${r.top_country} (${r.top_country_site_share_pct}%)</td>`,
+  r=>`<td><span class="badge ${r.risk_flag}">${r.risk_flag}</span></td>`,
+]);
+
+fillTable('countryTable', DATA.top_countries, [
+  r=>`<td>${r.country}</td>`,
+  r=>`<td>${r.sites}</td>`,
+]);
+
+fillTable('bomTable', DATA.bom, [
+  r=>`<td>${r.component}</td>`,
+  r=>`<td>$${r.baseline_cost_usd.toFixed(2)}</td>`,
+  r=>`<td>${r.pct_of_bom}%</td>`,
+  r=>`<td>${(r.material_linked_pct*100).toFixed(0)}%</td>`,
+  r=>`<td>${r.commodity_driver}</td>`,
+]);
+</script>
+</body>
+</html>

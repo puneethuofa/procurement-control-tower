@@ -1,0 +1,15 @@
+category,supplier_count,supplier_hhi,country_hhi,top_country,top_country_site_share_pct,risk_flag
+Other / Unclassified,8,1250.0,4861.1,China mainland,66.7,HIGH
+PCB & Substrates,11,909.1,4394.5,China mainland,58.8,HIGH
+Packaging & Print,5,2000.0,4200.0,China mainland,50.0,HIGH
+Acoustics,4,2500.0,4062.5,China mainland,50.0,HIGH
+Metals & Raw Materials,12,833.3,3642.0,China mainland,55.6,MEDIUM
+Display,11,909.1,3633.2,China mainland,47.1,MEDIUM
+Enclosure & Precision Machining,28,357.1,3466.7,China mainland,55.8,MEDIUM
+EMS / Final Assembly,15,666.7,2955.6,China mainland,46.7,MEDIUM
+Battery & Power Management,9,1111.1,2711.1,China mainland,46.7,MEDIUM
+Memory & Storage,5,2000.0,1911.1,China mainland,33.3,MEDIUM
+Camera & Optics,13,769.2,1863.9,China mainland,34.6,LOW
+Materials & Chemicals,14,714.3,1574.1,China mainland,30.6,LOW
+Connectors & Electromechanical,20,500.0,1303.9,China mainland,27.3,LOW
+Semiconductors & ICs,32,312.5,899.9,China mainland,14.7,LOW

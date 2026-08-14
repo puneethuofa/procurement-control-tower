@@ -1,0 +1,9 @@
+component,baseline_cost_usd,pct_of_bom,material_linked_pct,material_linked_cost_usd,process_labor_ip_cost_usd,commodity_driver
+Applications Processor (A-series SoC),90.85,22.3,0.06,5.45,85.4,Copper
+5G Modem / RF,90.0,22.1,0.06,5.4,84.6,Copper
+Camera Module,80.0,19.6,0.12,9.6,70.4,Aluminum
+Display Module,80.0,19.6,0.1,8.0,72.0,Aluminum
+Memory (DRAM),21.8,5.3,0.15,3.27,18.53,Copper
+Storage (NAND),20.59,5.0,0.15,3.09,17.5,Copper
+Enclosure (aluminum/glass/steel frame),20.79,5.1,0.55,11.43,9.36,Aluminum
+Battery Pack,4.1,1.0,0.35,1.43,2.67,Nickel

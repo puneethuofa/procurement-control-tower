@@ -1,0 +1,15 @@
+category,supplier_count,estimated_cost_share_pct,estimated_annual_spend_usd_millions,cumulative_spend_pct,abc_class
+Semiconductors & ICs,32,27.8,52620.4,27.8,A
+Camera & Optics,13,19.6,37099.3,47.4,A
+Display,11,19.6,37099.3,67.0,A
+Memory & Storage,5,10.3,19496.0,77.3,A
+Enclosure & Precision Machining,28,5.1,9653.4,82.4,B
+Connectors & Electromechanical,20,3.73,7060.9,86.1,B
+EMS / Final Assembly,15,2.8,5295.6,88.9,B
+Materials & Chemicals,14,2.61,4942.6,91.5,B
+Metals & Raw Materials,12,2.24,4236.5,93.8,B
+PCB & Substrates,11,2.05,3883.5,95.8,C
+Other / Unclassified,8,1.49,2824.3,97.3,C
+Battery & Power Management,9,1.0,1892.8,98.3,C
+Packaging & Print,5,0.93,1765.2,99.3,C
+Acoustics,4,0.75,1412.2,100.0,C
