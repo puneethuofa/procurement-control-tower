@@ -114,7 +114,7 @@ category manager would actually put on a Qlik landing page.
 - **Kraljic matrix**: spend impact × supply risk → Strategic / Leverage / Bottleneck /
   Non-Critical positioning, each with a recommended sourcing strategy.
 
-## QVD export — the JD-specific deliverable
+## QVD export
 
 `07_export_qvd.py` writes every fact/dimension table as a **real binary QVD file** using
 [`pyqvd`](https://pypi.org/project/pyqvd/), which implements the actual QVD binary
